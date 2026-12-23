@@ -17,7 +17,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { mlDsa, mlDsa87, fingerprint } from 'kxco-post-quantum'
 import { KxcoAgentIdentity, KxcoPqAgentError, validateScope, checkScope, hashScope } from '../src/index.js'
 import { canonicalize } from '../src/jcs.js'
@@ -363,8 +363,8 @@ function reversedKeys(v) {
 
 // ── properties ──────────────────────────────────────────────────────────────
 
-test('the harness fails a property that is false', () => {
-  assert.throws(() => fc.assert(fc.property(fc.integer(), (n) => n + 1 === n), { numRuns: 10 }))
+test('the harness fails a property that is false', async () => {
+  await assert.rejects(fc.assert(fc.property(fc.integer(), (n) => n + 1 === n), { numRuns: 10 }))
 })
 
 test('create then verify: any label, type, model and scope verifies under the sponsor key, and under no other; a label or model create() cannot sign is refused', async () => {
@@ -493,8 +493,8 @@ test('export then import: the restored identity is the same agent and signs as i
   }), SIGNING)
 })
 
-test('checkScope: never allows an action outside the scope, and names every limit it checked', () => {
-  fc.assert(fc.property(scope, action, (sc, a) => {
+test('checkScope: never allows an action outside the scope, and names every limit it checked', async () => {
+  await fc.assert(fc.property(scope, action, (sc, a) => {
     const d = checkScope(sc, a)
     if (typeof d.allowed !== 'boolean' || !Array.isArray(d.checked)) return false
     if (!d.allowed) return typeof d.reason === 'string'
@@ -502,15 +502,15 @@ test('checkScope: never allows an action outside the scope, and names every limi
   }), { numRuns: 5000 })
 })
 
-test('checkScope: allows an action that is inside every configured limit', () => {
-  fc.assert(fc.property(scope, action, (sc, a) => {
+test('checkScope: allows an action that is inside every configured limit', async () => {
+  await fc.assert(fc.property(scope, action, (sc, a) => {
     fc.pre(permitted(sc, a))
     return checkScope(sc, a).allowed === true
   }), { numRuns: 500 })
 })
 
-test('checkScope: on any scope-shaped value, allows an action only when the section it reads is well formed and the rules permit it', () => {
-  fc.assert(fc.property(messyScope, action, (sc, a) => {
+test('checkScope: on any scope-shaped value, allows an action only when the section it reads is well formed and the rules permit it', async () => {
+  await fc.assert(fc.property(messyScope, action, (sc, a) => {
     if (!isPlainObject(sc)) {
       assert.throws(() => checkScope(sc, a), KxcoPqAgentError)
       return true
@@ -521,10 +521,10 @@ test('checkScope: on any scope-shaped value, allows an action only when the sect
   }), { numRuns: 5000 })
 })
 
-test('checkScope: a capability the scope withholds or never mentions is refused, whatever the action carries', () => {
+test('checkScope: a capability the scope withholds or never mentions is refused, whatever the action carries', async () => {
   const withheld = fc.constantFrom('omit', false, null, { enabled: false })
   const sectionOf = { payment: 'payments', attestation: 'attestations', auditLog: 'auditLog', credentials: 'credentials' }
-  fc.assert(fc.property(scope, action, withheld, (sc, a, w) => {
+  await fc.assert(fc.property(scope, action, withheld, (sc, a, w) => {
     const s = { ...sc }
     if (w === 'omit') delete s[sectionOf[a.type]]
     else s[sectionOf[a.type]] = w
@@ -533,16 +533,16 @@ test('checkScope: a capability the scope withholds or never mentions is refused,
   }), PURE)
 })
 
-test('checkScope: an action type outside the four is refused', () => {
+test('checkScope: an action type outside the four is refused', async () => {
   const type = fc.oneof(fc.string(), fc.integer(), fc.constantFrom(undefined, null, true)).filter((t) => !ACTION_TYPES.includes(t))
-  fc.assert(fc.property(scope, action, type, (sc, a, t) => {
+  await fc.assert(fc.property(scope, action, type, (sc, a, t) => {
     const d = checkScope(sc, { ...a, type: t })
     return d.allowed === false && /unknown action type/.test(d.reason)
   }), PURE)
 })
 
-test('validateScope: accepts exactly the well-formed scopes, refuses the rest with KxcoPqAgentError, and what it accepts is enforced', () => {
-  fc.assert(fc.property(messyScope, action, (sc, a) => {
+test('validateScope: accepts exactly the well-formed scopes, refuses the rest with KxcoPqAgentError, and what it accepts is enforced', async () => {
+  await fc.assert(fc.property(messyScope, action, (sc, a) => {
     let accepted
     try {
       accepted = validateScope(sc)
