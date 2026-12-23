@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 (2026-12-23)
+
+Security hardening.
+
+- **The relay must be https.** The agent's signed credential and intents go to the relay, and its answer says whether a payment went through. `AgentChainClient` and `toChainClient` accepted any relay URL, so a relay configured over plain http would expose both and let anyone on the path forge the answer. A plain-http relay is now refused with `BAD_CONFIG`, except on the loopback interface (`localhost`, `127.0.0.1`, `[::1]`), where a mock or a local node runs.
+
 ## 1.4.3 (2026-12-23)
 
 Dependencies. No change to the API or its behaviour.

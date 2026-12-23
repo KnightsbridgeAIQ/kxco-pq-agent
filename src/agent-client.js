@@ -4,6 +4,19 @@ import { V1_ALG }           from './alg.js'
 
 const enc = new TextEncoder()
 
+// The agent's signed credential and intents go to the relay, and its answer
+// says whether a payment went through. Over plain http anyone on the path could
+// read them and forge that answer, so the relay must be https. Plain http is
+// accepted only on the loopback interface, where a mock or a local node runs.
+function isSecureRelay(url) {
+  let parsed
+  try { parsed = new URL(url) } catch { return false }
+  if (parsed.protocol === 'https:') return true
+  const h = parsed.hostname
+  return parsed.protocol === 'http:' &&
+    (h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === '[::1]')
+}
+
 function randomNonce() {
   const bytes = new Uint8Array(32)
   globalThis.crypto.getRandomValues(bytes)
@@ -70,6 +83,12 @@ export class AgentChainClient {
   constructor({ relay, agent, timeout = 10_000 }) {
     if (!relay) throw new KxcoPqAgentError('relay URL is required', { code: 'BAD_CONFIG' })
     if (typeof relay !== 'string') throw new KxcoPqAgentError('relay must be a URL string', { code: 'BAD_CONFIG' })
+    if (!isSecureRelay(relay)) {
+      throw new KxcoPqAgentError(
+        `relay must be an https URL (plain http is accepted only for localhost), got ${relay}`,
+        { code: 'BAD_CONFIG' },
+      )
+    }
     if (!agent) throw new KxcoPqAgentError('agent is required',     { code: 'BAD_CONFIG' })
     this.#relay          = relay.replace(/\/$/, '')
     this.#agent          = agent
