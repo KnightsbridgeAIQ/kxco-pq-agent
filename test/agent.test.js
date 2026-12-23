@@ -358,6 +358,17 @@ describe('AgentChainClient (toChainClient)', () => {
       assert.throws(() => new AgentChainClient({ relay, agent }), refused, JSON.stringify(relay))
     }
   })
+
+  it('a plain-http relay off this machine is refused; https and loopback are accepted', async () => {
+    const agent = await KxcoAgentIdentity.create({ sponsor: mockSponsor, label: 'tls', agentType: 'llm', scope: validScope, expiresIn: '1d' })
+    const refused = (err) => err instanceof KxcoPqAgentError && err.code === 'BAD_CONFIG' && /https/.test(err.message)
+    for (const relay of ['http://relay.kxco.ai', 'http://10.0.0.5:8080', 'ftp://relay.kxco.ai', 'relay.kxco.ai']) {
+      assert.throws(() => agent.toChainClient(relay), refused, relay)
+    }
+    for (const relay of ['https://relay.kxco.ai', 'http://localhost:8545', 'http://127.0.0.1:3000', 'http://[::1]:3000']) {
+      assert.doesNotThrow(() => agent.toChainClient(relay), relay)
+    }
+  })
 })
 
 // ---------------------------------------------------------------------------
