@@ -275,8 +275,7 @@ describe('AgentChainClient (toChainClient)', () => {
   it('throws KxcoPqAgentError on relay error response', async () => {
     await withMockRelay(
       (req, res) => {
-        let body = ''
-        req.on('data', c => { body += c })
+        req.resume()
         req.on('end', () => {
           res.writeHead(403, { 'content-type': 'application/json' })
           res.end(JSON.stringify({ ok: false, error: 'scope exceeded', code: 'SCOPE_EXCEEDED' }))
