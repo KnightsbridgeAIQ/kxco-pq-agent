@@ -140,7 +140,7 @@ async function captureIntent(agent) {
     return new Response(JSON.stringify({ ok: true, txHash: '0x1', blockNumber: 1 }), { status: 200 })
   }
   try {
-    await agent.toChainClient('http://relay.test').anchorAuditRoot({ rootHash: 'b'.repeat(64), entryCount: 3 })
+    await agent.toChainClient('https://relay.test').anchorAuditRoot({ rootHash: 'b'.repeat(64), entryCount: 3 })
   } finally {
     globalThis.fetch = realFetch
   }
