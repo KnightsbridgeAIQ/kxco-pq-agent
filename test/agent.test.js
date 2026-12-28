@@ -39,7 +39,7 @@ describe('KxcoAgentIdentity.create', () => {
       sponsor:   mockSponsor,
       label:     'test-bot',
       agentType: 'llm',
-      model:     'claude-opus-4',
+      model:     'example-model-1',
       scope:     validScope,
       expiresIn: '30d',
     })
@@ -47,7 +47,7 @@ describe('KxcoAgentIdentity.create', () => {
     assert.equal(agent.sponsorKid, sponsorKid)
     assert.equal(agent.agentType, 'llm')
     assert.equal(agent.label, 'test-bot')
-    assert.equal(agent.model, 'claude-opus-4')
+    assert.equal(agent.model, 'example-model-1')
     assert.equal(agent.credential['kxco-agent'], '1')
     assert.equal(agent.credential.sponsorKid, sponsorKid)
     assert.ok(typeof agent.credential.sponsorSignature === 'string')
